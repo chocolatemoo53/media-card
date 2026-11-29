@@ -7,6 +7,7 @@ It's a single file with no dependencies and works with any theme.
 - **Now playing:** artwork that adapts to its shape (album covers, app logos, posters), progress, volume and sources.
 - **Lyrics:** time-synced lyrics from [LRCLIB](https://lrclib.net). Tap a line to jump to it. They work with whatever the player reports as the current song.
 - **Library and search:** browse playlists, albums and artists, then tap to play, or use the queue button on a song to line it up after the current one (Spotify and players that support queuing, like Music Assistant). Results are grouped into Songs, Artists, Albums and Playlists.
+- **Queue:** see what's playing and what's up next, tap a song to jump to it, and clear the queue. Works with Music Assistant and Sonos (Sonos can also remove songs). Spotify's queue shows up if you have the [SpotifyPlus](https://github.com/thlucas1/homeassistantcomponent_spotifyplus) integration; Home Assistant's own Spotify integration doesn't share it.
 - **Remote:** a swipe pad, Back, Home and Menu buttons, and app shortcuts. Supports Roku, Apple TV, Android TV / Fire TV and Xbox.
 
 ## Install
@@ -66,6 +67,7 @@ Put these on a player, or at the top of the card to apply them to every player.
 | `lyrics_offset` | `0` | Seconds to shift synced lyrics if they run early or late. |
 | `show_library` | `true` | Show the library button. |
 | `search` | `true` | Show search inside the library. |
+| `show_queue` | `true` | Show the queue button and the add to queue buttons. |
 | `show_progress` / `show_volume` / `show_apps` | `true` | Hide parts of the card. |
 | `art` | `auto` | `auto` picks by image shape; force `square`, `wide`, `poster` or `logo`, or `false` to hide artwork. |
 | `art_size` | `72` | Artwork height in pixels. |
@@ -77,7 +79,7 @@ Put these on a player, or at the top of the card to apply them to every player.
 
 The card follows your theme's colors and fonts. To tune it, you can set these theme variables:
 
-`--m53-ease` (animation curve), `--m53-lyrics-h` (lyrics height, default `300px`), `--m53-library-h` (library height, default `360px`), `--m53-media-glow` (glow strength, default `.42`), `--m53-glow: none` (no glow), `--m53-play: paused` (pause looping animations).
+`--m53-ease` (animation curve), `--m53-lyrics-h` (lyrics height, default `300px`), `--m53-library-h` (library height, default `360px`), `--m53-queue-h` (queue height, defaults to the library height), `--m53-media-glow` (glow strength, default `.42`), `--m53-glow: none` (no glow), `--m53-play: paused` (pause looping animations).
 
 ## Credits
 

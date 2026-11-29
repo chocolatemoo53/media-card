@@ -4,6 +4,7 @@
     prev: 'M6 18V6h2v12zm3.5-6L18 6v12z',
     next: 'M16 18h2V6h-2M6 18l8.5-6L6 6z',
     play: 'M8 5.14v14l11-7z',
+    qlist: 'M19 9H2v2h17zm0-4H2v2h17zM2 15h13v-2H2zm15-2v6l5-3z',
     pause: 'M14 19h4V5h-4M6 19h4V5H6z',
     vdown: 'M3 9h4l5-5v16l-5-5H3zm11 2h8v2h-8z',
     vup: 'M3 9h4l5-5v16l-5-5H3zm11 2h3V8h2v3h3v2h-3v3h-2v-3h-3z',
@@ -40,7 +41,7 @@
     androidtv_remote: { up: 'DPAD_UP', down: 'DPAD_DOWN', left: 'DPAD_LEFT', right: 'DPAD_RIGHT', ok: 'DPAD_CENTER', back: 'BACK', home: 'HOME', menu: 'MENU', play: 'MEDIA_PLAY_PAUSE' },
     xbox: { up: 'Up', down: 'Down', left: 'Left', right: 'Right', ok: 'A', back: 'B', home: 'Nexus', menu: 'Menu', play: 'PlayPause' },
   };
-  const F = { PAUSE: 1, SEEK: 2, VSET: 4, MUTE: 8, PREV: 16, NEXT: 32, ON: 128, OFF: 256, PLAY_MEDIA: 512, VSTEP: 1024, SOURCE: 2048, PLAY: 16384, SHUFFLE: 32768, BROWSE: 131072, REPEAT: 262144, SEARCH: 4194304, ENQUEUE: 2097152 };
+  const F = { PAUSE: 1, SEEK: 2, VSET: 4, MUTE: 8, PREV: 16, NEXT: 32, ON: 128, OFF: 256, PLAY_MEDIA: 512, CLEAR: 8192, VSTEP: 1024, SOURCE: 2048, PLAY: 16384, SHUFFLE: 32768, BROWSE: 131072, REPEAT: 262144, SEARCH: 4194304, ENQUEUE: 2097152 };
   const has = (s, f) => !!s && ((s.attributes.supported_features || 0) & f) === f;
   const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const mmss = (s) => { s = Math.max(0, Math.round(s || 0)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
@@ -223,6 +224,24 @@ button.busy>.ic,.pp.busy .ic{opacity:0!important}
 .lyrics-open .ly{background:color-mix(in srgb,var(--primary-color) 28%,transparent)}
 .ly{display:none}.ly.on{display:inline-flex}
 .lb{display:none}.lb.on{display:inline-flex}
+.qb{display:none}.qb.on{display:inline-flex}
+.q-open .qb{background:color-mix(in srgb,var(--primary-color) 28%,transparent)}
+.qup{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--m53-ease,cubic-bezier(.2,.8,.2,1))}
+.q-open .qup{grid-template-rows:1fr}
+.qup>div{overflow:hidden;min-height:0}
+.qhead{display:flex;align-items:center;gap:8px;margin-top:14px}
+.qsrc{font-size:12px;color:var(--secondary-text-color);white-space:nowrap}
+.qclr{height:30px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:600;background:color-mix(in srgb,currentColor 7%,transparent)}
+.qclr:hover{background:color-mix(in srgb,currentColor 13%,transparent)}
+.qclr.sure{background:var(--error-color,#db4437);color:#fff}
+.qclr.hide{display:none}
+.qbody{max-height:var(--m53-queue-h,var(--m53-library-h,360px));overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;padding:4px 0 10px}
+.qbody::-webkit-scrollbar{display:none}
+.qrow{align-items:center}
+div.qrow:hover{background:none}
+.qrow.cur .rt2{color:var(--primary-color)}
+.qx.busy .ic{display:none!important}
+.qnote{padding-top:8px;font-size:12px}
 .lib-open .lb{background:color-mix(in srgb,var(--primary-color) 28%,transparent)}
 .tp.sm{width:36px;height:36px;color:var(--secondary-text-color)}
 .tp.sm .ic{width:20px;height:20px}
@@ -374,7 +393,7 @@ button.busy>.ic,.pp.busy .ic{opacity:0!important}
         ],
         computeLabel: (s) => ({
           players: 'Players (leave empty to pick automatically)',
-          hide_lyrics: 'Hide lyrics', hide_library: 'Hide library', hide_search: 'Hide search', hide_volume: 'Hide volume', hide_progress: 'Hide progress bar', hide_apps: 'Hide app shortcuts', hide_queue: 'Hide add to queue',
+          hide_lyrics: 'Hide lyrics', hide_library: 'Hide library', hide_search: 'Hide search', hide_volume: 'Hide volume', hide_progress: 'Hide progress bar', hide_apps: 'Hide app shortcuts', hide_queue: 'Hide queue',
         })[s.name],
         computeHelper: (s) => (s.name === 'players' ? 'Drag to reorder the chips. The card follows whatever is playing.' : undefined),
       };
@@ -390,7 +409,7 @@ button.busy>.ic,.pp.busy .ic{opacity:0!important}
       this._sel = null; this._manual = false;
       this._open = c.remote_open === true || ls.get(this._lsKey('open')) === '1';
       this._lyOpen = !this._open && ls.get(this._lsKey('lyrics')) === '1';
-      this._libOpen = false; this._bstack = null;
+      this._libOpen = false; this._bstack = null; this._qOpen = false;
       if (this._root && this._players.length) this._build();
     }
     _opt(k, d) { const p = this._p || {}; return p[k] ?? (this._config || {})[k] ?? d; }
@@ -409,7 +428,7 @@ button.busy>.ic,.pp.busy .ic{opacity:0!important}
       this._pick(); this._render();
     }
     connectedCallback() { this._tick = setInterval(() => { if (!document.hidden) this._progress(); }, 1000); this._stick = setInterval(() => { if (!document.hidden && this._lyOpen) this._sync(); }, 200); if (this._ro && this.$ && this.$('meta')) this._ro.observe(this.$('meta')); }
-    disconnectedCallback() { clearInterval(this._tick); clearInterval(this._stick); clearInterval(this._rep); if (this._ro) this._ro.disconnect(); }
+    disconnectedCallback() { clearInterval(this._tick); clearInterval(this._stick); clearInterval(this._rep); clearInterval(this._qT); if (this._ro) this._ro.disconnect(); }
 
     get _p() { return this._players.find((p) => p.entity === this._sel) || this._players[0]; }
     _mp(p = this._p) { const m = p.music_player || (this._config || {}).music_player; return m && this._hass && this._hass.states[m] ? m : p.entity; }
@@ -716,6 +735,115 @@ button.busy>.ic,.pp.busy .ic{opacity:0!important}
       el.classList.remove('busy'); el.classList.add(ok ? 'ok' : 'err');
       el._t = setTimeout(() => el.classList.remove('ok', 'err'), 1800);
     }
+    _qSrc() {
+      if (!this._hass || this._opt('show_queue', true) === false) return null;
+      const ent = this._mp(), ms = this._st({ entity: ent });
+      if (!ms || ['off', 'unavailable', 'unknown', 'standby'].includes(ms.state)) return null;
+      const sv = this._hass.services || {}, fam = this._family({ entity: ent });
+      if (fam === 'music_assistant' && sv.music_assistant && sv.music_assistant.get_queue) return { kind: 'ma', ent, name: 'Music Assistant', jump: !!sv.music_assistant.play_queue_item, clear: has(ms, F.CLEAR) };
+      if (fam === 'sonos' && sv.sonos && sv.sonos.get_queue) return { kind: 'sonos', ent, name: 'Sonos', jump: !!sv.sonos.play_queue, remove: !!sv.sonos.remove_from_queue, clear: has(ms, F.CLEAR) };
+      if (fam === 'spotify' || fam === 'spotifyplus') {
+        const ents = this._hass.entities || {};
+        const plus = fam === 'spotifyplus' ? ent : Object.keys(ents).find((id) => id.startsWith('media_player.') && ents[id].platform === 'spotifyplus' && this._hass.states[id]);
+        if (plus && sv.spotifyplus && sv.spotifyplus.get_player_queue_info) return { kind: 'spotify', ent, plus, name: 'Spotify', skip: has(ms, F.NEXT) };
+        return { kind: 'none', ent, name: 'Spotify' };
+      }
+      return null;
+    }
+    async _svc(domain, service, data, target) {
+      const msg = { type: 'call_service', domain, service, service_data: data || {}, return_response: true };
+      if (target) msg.target = target;
+      const r = await this._hass.callWS(msg);
+      return (r && r.response) || {};
+    }
+    _qImg(u) {
+      if (!u) return '';
+      if (u.startsWith('/')) return this._hass.hassUrl(u);
+      return location.protocol === 'https:' && u.startsWith('http:') ? '' : u;
+    }
+    async _q_ma(src) {
+      const t = { entity_id: src.ent };
+      const base = (await this._svc('music_assistant', 'get_queue', {}, t))[src.ent] || {};
+      const conv = (it) => {
+        if (!it) return null;
+        const m = it.media_item || {};
+        return { id: it.queue_item_id, title: m.name || it.name || 'Unknown', sub: (m.artists || []).map((a) => a.name).join(', ') || it.stream_title || '', img: this._qImg(m.image || (m.album && m.album.image)) };
+      };
+      const now = conv(base.current_item);
+      const ci = Math.max(0, base.current_index || 0);
+      let list = null;
+      try { list = ((await this._svc('music_assistant', 'get_queue', { limit: 100, offset: ci }, t))[src.ent] || {}).queue_items || null; } catch (e) {}
+      if (!list) return { now, next: base.next_item ? [conv(base.next_item)] : [], partial: true };
+      const next = list.map(conv).filter((x) => x && (!now || x.id !== now.id));
+      const left = (base.items || 0) - ci - list.length;
+      return { now, next, more: left > 0 ? left : 0 };
+    }
+    async _q_sonos(src) {
+      const list = (await this._svc('sonos', 'get_queue', {}, { entity_id: src.ent }))[src.ent] || [];
+      const qp = (this._st({ entity: src.ent }) || { attributes: {} }).attributes.queue_position;
+      const cur = Number.isInteger(qp) && qp < list.length ? qp : -1;
+      const items = list.map((t, i) => ({ pos: i, title: t.media_title || 'Unknown', sub: [t.media_artist, t.media_album_name].filter(Boolean).join(' \u00b7 ') }));
+      const next = items.slice(cur + 1, cur + 101);
+      return { now: cur >= 0 ? items[cur] : null, next, more: Math.max(0, items.length - cur - 1 - next.length) };
+    }
+    async _q_spotify(src) {
+      const res = (await this._svc('spotifyplus', 'get_player_queue_info', { entity_id: src.plus })).result || {};
+      const conv = (t, k) => {
+        if (!t || !t.name) return null;
+        const imgs = (t.album && t.album.images) || t.images || [];
+        return { k, title: t.name, sub: (t.artists || []).map((a) => a.name).join(', ') || (t.show && t.show.name) || '', img: this._qImg(imgs.length ? imgs[imgs.length - 1].url : '') };
+      };
+      return { now: conv(res.currently_playing, -1), next: (res.queue || []).map(conv).filter(Boolean), note: 'Spotify shares the next 20 or so songs and doesn\u2019t allow removing them.' };
+    }
+    async _qLoad(quiet) {
+      const body = this.$('qbody'); if (!body) return;
+      const src = this._qSrc(), token = (this._qtok = (this._qtok || 0) + 1);
+      this._qsrc = src;
+      this.$('qsrc').textContent = src ? src.name : '';
+      this.$('qclr').classList.toggle('hide', !(src && src.clear));
+      if (!src) { this._q = null; body.innerHTML = '<div class="bmsg">This player doesn\u2019t share a queue.</div>'; return; }
+      if (src.kind === 'none') {
+        this._q = null;
+        body.innerHTML = '<div class="bmsg">Spotify doesn\u2019t share its queue with Home Assistant, so it can\u2019t be shown here. Songs you add still go into it.</div><div class="bmsg qnote">To see and manage it here, install the SpotifyPlus integration, or play through a Music Assistant player by setting it as this player\u2019s music player.</div>';
+        return;
+      }
+      if (!quiet || !this._q) body.innerHTML = `<div class="bmsg load">${spin(0.4)}Loading\u2026</div>`;
+      let q;
+      try { q = await this[`_q_${src.kind}`](src); } catch (e) {
+        if (token === this._qtok) { this._q = null; body.innerHTML = `<div class="bmsg">Couldn\u2019t load the queue. ${esc((e && e.message) || '')}</div>`; }
+        return;
+      }
+      if (token !== this._qtok) return;
+      const top = body.scrollTop;
+      this._q = q; body.innerHTML = this._qHtml(q, src);
+      if (quiet) body.scrollTop = top;
+    }
+    _qHtml(q, src) {
+      const row = (it, i) => {
+        const act = i >= 0 && (src.jump || src.skip);
+        const tag = act ? 'button' : 'div';
+        const bg = it.img ? `style="background-image:url('${esc(it.img)}')"` : '';
+        return `<${tag} class="row qrow${i < 0 ? ' cur' : ''}"${i >= 0 ? ` data-q="${i}"` : ''}${act ? ` title="${src.skip ? 'Skip to this song' : 'Play from here'}"` : ''}>
+          <span class="ri ${it.img ? 'pic' : ''}" ${bg}>${svg('note')}<span class="busyov">${spin(0.3)}</span></span>
+          <span class="txt"><span class="rt2">${esc(it.title)}</span>${it.sub ? `<span class="rsub">${esc(it.sub)}</span>` : ''}</span>${i >= 0 && src.remove ? `<span class="qa qx" role="button" title="Remove from queue" aria-label="Remove ${esc(it.title)} from queue">${svg('x')}${spin(0.3)}</span>` : ''}</${tag}>`;
+      };
+      let h = '';
+      if (q.now) h += `<div class="bsec">Now playing</div><div class="blist">${row(q.now, -1)}</div>`;
+      h += `<div class="bsec">${q.now ? 'Up next' : 'In the queue'}</div>`;
+      h += q.next.length ? `<div class="blist">${q.next.map((it, i) => row(it, i)).join('')}</div>` : `<div class="bmsg">Nothing queued${q.now ? ' after this' : ''}.</div>`;
+      if (q.more) h += `<div class="bmsg qnote">and ${q.more} more</div>`;
+      if (q.partial) h += '<div class="bmsg qnote">This version of Home Assistant only shares the next song. Update it to see the whole queue.</div>';
+      if (q.note) h += `<div class="bmsg qnote">${esc(q.note)}</div>`;
+      return h;
+    }
+    async _qAct(el, fn) {
+      if (el) el.classList.add('busy');
+      try { await fn(); } catch (e) {
+        console.warn('m53-media-card: queue action failed', e);
+        if (el) el.classList.remove('busy');
+      }
+      setTimeout(() => { if (this._qOpen) this._qLoad(true); }, 700);
+    }
     _itemsHtml(items, start = 0, forceList = false) {
       const src = (u) => (u && u.startsWith('/') ? this._hass.hassUrl(u) : u);
       if (!forceList && items.length && items.every((c) => c.media_class === 'app' && !c.thumbnail && !c.can_expand)) {
@@ -824,6 +952,7 @@ button.busy>.ic,.pp.busy .ic{opacity:0!important}
 <ha-card><div class="glow" id="glow"></div>
   <div class="top"><div class="eyebrow"><span class="eq"><i></i><i></i><i></i></span><span id="eb"></span></div>
     <button class="round lb" id="lb" title="Search music">${svg('search')}</button>
+    <button class="round qb" id="qb" title="Queue">${svg('qlist')}</button>
     <button class="round ly" id="ly" title="Lyrics">${svg('lyrics')}</button>
     <button class="round rt" id="rt" title="Remote">${svg('remote')}</button>
     <button class="round pwr" id="pwr" title="Power">${svg('power')}${spin(0.4)}</button></div>
@@ -865,6 +994,10 @@ button.busy>.ic,.pp.busy .ic{opacity:0!important}
     <label class="bsearch hide" id="bsw">${svg('search')}<input id="bq" type="search" placeholder="Search" autocomplete="off" spellcheck="false" enterkeyhint="search"><button class="tp sm" id="bqx" title="Clear">${svg('x')}</button></label>
     <div class="bbody" id="bbody"></div>
   </div></div>
+  <div class="qup"><div>
+    <div class="qhead"><div class="btitle">Queue</div><span class="qsrc" id="qsrc"></span><button class="qclr hide" id="qclr">Clear</button></div>
+    <div class="qbody" id="qbody"></div>
+  </div></div>
 </ha-card>`;
       const $ = (id) => r.getElementById(id); this.$ = $;
       $('chips').addEventListener('click', (e) => {
@@ -886,13 +1019,37 @@ button.busy>.ic,.pp.busy .ic{opacity:0!important}
       };
       $('prev').onclick = () => this._skip('previous');
       $('next').onclick = () => this._skip('next');
-      $('rt').onclick = () => { this._open = !this._open; if (this._open) { this._lyOpen = false; this._libOpen = false; } ls.set(this._lsKey('open'), this._open ? '1' : '0'); ls.set(this._lsKey('lyrics'), this._lyOpen ? '1' : '0'); this._render(); };
-      $('ly').onclick = () => { this._lyOpen = !this._lyOpen; if (this._lyOpen) { this._open = false; this._libOpen = false; this._lyUser = 0; } ls.set(this._lsKey('lyrics'), this._lyOpen ? '1' : '0'); ls.set(this._lsKey('open'), this._open ? '1' : '0'); this._render(); this._progress(); setTimeout(() => this._sync(true), 460); };
+      $('rt').onclick = () => { this._open = !this._open; if (this._open) { this._lyOpen = false; this._libOpen = false; this._qOpen = false; } ls.set(this._lsKey('open'), this._open ? '1' : '0'); ls.set(this._lsKey('lyrics'), this._lyOpen ? '1' : '0'); this._render(); };
+      $('ly').onclick = () => { this._lyOpen = !this._lyOpen; if (this._lyOpen) { this._open = false; this._libOpen = false; this._qOpen = false; this._lyUser = 0; } ls.set(this._lsKey('lyrics'), this._lyOpen ? '1' : '0'); ls.set(this._lsKey('open'), this._open ? '1' : '0'); this._render(); this._progress(); setTimeout(() => this._sync(true), 460); };
       $('lb').onclick = () => {
         this._libOpen = !this._libOpen;
-        if (this._libOpen) { this._open = false; this._lyOpen = false; if (!this._bstack || this._bstack.ent !== this._mp()) this._browse(null); }
+        if (this._libOpen) { this._open = false; this._lyOpen = false; this._qOpen = false; if (!this._bstack || this._bstack.ent !== this._mp()) this._browse(null); }
         this._render();
       };
+      $('qb').onclick = () => {
+        this._qOpen = !this._qOpen; clearInterval(this._qT);
+        if (this._qOpen) {
+          this._open = false; this._lyOpen = false; this._libOpen = false; this._qsig = null;
+          this._qT = setInterval(() => { if (this._qOpen && !document.hidden) this._qLoad(true); }, 20000);
+        }
+        this._render();
+      };
+      $('qclr').onclick = () => {
+        const b = $('qclr'), src = this._qsrc; if (!src || !src.clear) return;
+        if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Clear all?'; clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Clear'; }, 3000); return; }
+        clearTimeout(b._t); b.classList.remove('sure'); b.textContent = 'Clear';
+        this._qAct(null, () => this._hass.callService('media_player', 'clear_playlist', { entity_id: src.ent }));
+      };
+      $('qbody').addEventListener('click', (e) => {
+        const src = this._qsrc, items = this._q && this._q.next; if (!src || !items) return;
+        const b = e.target.closest('[data-q]'); if (!b || b.classList.contains('busy')) return;
+        const it = items[+b.dataset.q]; if (!it) return;
+        const call = (d, sv, data) => this._hass.callService(d, sv, data);
+        if (e.target.closest('.qx')) { const x = e.target.closest('.qx'); x.classList.add('busy'); this._qAct(x, () => call('sonos', 'remove_from_queue', { entity_id: src.ent, queue_position: it.pos })); return; }
+        if (src.kind === 'ma' && src.jump) this._qAct(b, () => call('music_assistant', 'play_queue_item', { entity_id: src.ent, queue_item_id: it.id }));
+        else if (src.kind === 'sonos' && src.jump) this._qAct(b, () => call('sonos', 'play_queue', { entity_id: src.ent, queue_position: it.pos }));
+        else if (src.kind === 'spotify' && src.skip) this._qAct(b, async () => { for (let n = 0; n <= it.k; n++) await call('media_player', 'media_next_track', { entity_id: src.ent }); });
+      });
       $('bback').onclick = () => { if (this._bstack && this._bstack.length > 1) { this._bstack.pop(); this._browse(this._bstack.pop() || null); } };
       $('bbody').addEventListener('click', (e) => {
         const dv = e.target.closest('[data-dev]');
@@ -1160,6 +1317,14 @@ button.busy>.ic,.pp.busy .ic{opacity:0!important}
       const ms = this._st({ entity: this._mp() }); const asleep = this._asleep(ms);
       const canLib = !!ms && ((has(ms, F.PLAY_MEDIA) && (has(ms, F.BROWSE) || has(ms, F.SEARCH))) || asleep) && ms.state !== 'unavailable' && this._opt('show_library', true) !== false;
       $('lb').classList.toggle('on', canLib);
+      const qsrc = this._qSrc();
+      $('qb').classList.toggle('on', !!qsrc);
+      card.classList.toggle('q-open', this._qOpen && !!qsrc);
+      if (this._qOpen && qsrc) {
+        const ma = ms.attributes;
+        const sig = [qsrc.kind, qsrc.ent, ms.state, ma.media_title, ma.media_content_id, ma.queue_position, ma.queue_size].join('|');
+        if (sig !== this._qsig) { const quiet = !!this._qsig && this._qsrc && this._qsrc.ent === qsrc.ent; this._qsig = sig; this._qLoad(quiet); }
+      }
       card.classList.toggle('lib-open', this._libOpen && canLib);
       if (this._libOpen && canLib) {
         const stale = !this._bstack || this._bstack.ent !== this._mp();
