@@ -110,6 +110,7 @@
     return LRC.get(key);
   };
   const LIVE = ['playing', 'paused', 'buffering', 'on', 'idle'];
+  const stale = (s) => !!s && s.state === 'paused' && Date.now() - new Date(s.last_updated || 0) > 1800000;
   const RANK = { playing: 0, buffering: 1, paused: 2, on: 3, idle: 4 };
   let lsOK = true; const ls = { get(k) { try { return lsOK ? localStorage.getItem(k) : null; } catch (e) { lsOK = false; return null; } }, set(k, v) { try { lsOK && localStorage.setItem(k, v); } catch (e) { lsOK = false; } } };
 
@@ -354,7 +355,7 @@ div.qrow:hover{background:none}
 
   function autoPlayers(hass, max) {
     const reg = hass.entities || {};
-    const rank = (s) => (s.state === 'playing' ? 0 : s.state === 'paused' ? 1 : s.state === 'unavailable' ? 3 : 2);
+    const rank = (s) => (s.state === 'playing' ? 0 : s.state === 'paused' && !stale(s) ? 1 : s.state === 'unavailable' ? 3 : 2);
     return Object.values(hass.states)
       .filter((s) => s.entity_id.startsWith('media_player.') && !(reg[s.entity_id] && (reg[s.entity_id].hidden || reg[s.entity_id].entity_category)))
       .sort((a, b) => rank(a) - rank(b))
@@ -943,7 +944,7 @@ div.qrow:hover{background:none}
       return (r && ent[r] && ent[r].platform) || (ent[p.entity] && ent[p.entity].platform) || '';
     }
     _name(p) { const s = this._st(p); return p.name || (s && s.attributes.friendly_name) || p.entity; }
-    _live(s) { return !!s && LIVE.includes(s.state) && s.state !== 'idle'; }
+    _live(s) { return !!s && LIVE.includes(s.state) && s.state !== 'idle' && !stale(s); }
     _call(domain, svc, data = {}) {
       const p = this._hass.callService(domain, svc, data);
       if (p && p.catch) p.catch(() => { this._opp = null; this._hold = null; this._vo = null; this._pendDone(); if (this._render) this._render(); });
@@ -965,7 +966,7 @@ div.qrow:hover{background:none}
       let best = null, br = 99;
       for (const p of this._players) {
         const s = this._st(p); if (!s) continue;
-        const r = RANK[s.state] ?? 99;
+        const r = RANK[stale(s) ? 'idle' : s.state] ?? 99;
         if (r < br) { br = r; best = p.entity; }
       }
       this._sel = (br <= 2 && best) || (saved && this._players.some((p) => p.entity === saved) ? saved : null) || best || this._players[0].entity;
@@ -1325,7 +1326,7 @@ div.qrow:hover{background:none}
       if (!this._hass || !this.$) return;
       const $ = this.$, p = this._p, s = this._st();
       const card = this._root.querySelector('ha-card');
-      const chipSig = this._players.map((q) => `${q.entity}:${(this._st(q) || {}).state}:${q.entity === this._sel}`).join('|');
+      const chipSig = this._players.map((q) => `${q.entity}:${(this._st(q) || {}).state}:${stale(this._st(q))}:${q.entity === this._sel}`).join('|');
       if ($('chips').dataset.sig !== chipSig) {
         $('chips').dataset.sig = chipSig;
         $('chips').innerHTML = this._players.map((q) => {
